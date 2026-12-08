@@ -1,0 +1,125 @@
+================================================================================
+PERSONAL AI ASSISTANT - GITHUB PUSH & HOME PC SYNC GUIDE
+================================================================================
+
+Project Folder: D:\PersonalAI\personal-ai-worker
+Live Worker URL: https://personal-ai-worker.svyokesh25.workers.dev
+
+--------------------------------------------------------------------------------
+PART 1: PUSH THIS PROJECT TO GITHUB (FROM CURRENT PC)
+--------------------------------------------------------------------------------
+
+1. Create a new repository on GitHub:
+   - Go to https://github.com/new
+   - Enter a repository name (for example: personal-ai-assistant)
+   - Keep it Private (recommended)
+   - Do NOT check "Add a README file" or ".gitignore" (keep it empty)
+   - Click "Create repository"
+   - Copy the repository URL, e.g.:
+     https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+
+2. Open PowerShell in the project folder and check what will be committed:
+   cd D:\PersonalAI\personal-ai-worker
+   git status
+
+   IMPORTANT SECURITY CHECK:
+   Make sure ".env", ".dev.vars", "node_modules/", and ".wrangler/" are NOT
+   listed in "git status". (.gitignore already excludes them.)
+
+3. Commit and push to GitHub:
+   cd D:\PersonalAI\personal-ai-worker
+   git add .
+   git commit -m "Complete Personal AI Assistant (Phases 2-8)"
+   git branch -M main
+   git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+   git push -u origin main
+
+   (If Git asks to sign in, complete the browser/GitHub login prompt.)
+
+--------------------------------------------------------------------------------
+PART 2: TAKE THE EXACT PROJECT FROM GITHUB (ON YOUR HOME PC)
+--------------------------------------------------------------------------------
+
+Prerequisites on Home PC:
+- Install Git: https://git-scm.com/download/win
+- Install Node.js (v24+): https://nodejs.org/
+
+1. Open PowerShell and clone the repository:
+   cd D:\
+   git clone https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+   cd <YOUR_REPO>
+
+2. Install project dependencies:
+   npm install
+
+3. Run the automated test suite to verify everything works:
+   npx vitest run
+
+4. Log in to your Cloudflare account on the home PC (one-time per PC):
+   npx wrangler login
+
+   Note:
+   - Your live D1 database (personal-ai-db) and Cloudflare Secrets
+     (GEMINI_API_KEY, TELEGRAM_BOT_TOKEN) are already stored in Cloudflare.
+   - After "npx wrangler login", you can deploy updates directly from home:
+     npx wrangler deploy
+
+5. Optional (ONLY if you want to run "npx wrangler dev" locally at home):
+   Create a file named ".dev.vars" inside the project folder (it is gitignored):
+   GEMINI_API_KEY=your_gemini_api_key_here
+   TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+
+--------------------------------------------------------------------------------
+PART 3: DAILY SYNC BETWEEN BOTH COMPUTERS
+--------------------------------------------------------------------------------
+
+Whenever you switch PCs, follow this 2-step rule:
+
+A. BEFORE YOU START WORKING ON A PC (get latest changes):
+   git pull origin main
+   npm install
+
+B. WHEN YOU FINISH WORKING ON A PC (save changes to GitHub):
+   git status
+   git add .
+   git commit -m "Describe what you changed"
+   git push origin main
+
+--------------------------------------------------------------------------------
+PART 4: OPTIONAL GITHUB ACTIONS AUTO-DEPLOY
+--------------------------------------------------------------------------------
+
+If you want GitHub to automatically test and deploy to Cloudflare every time
+you push to "main":
+
+1. In GitHub repo -> Settings -> Secrets and variables -> Actions ->
+   "New repository secret", add:
+   - CLOUDFLARE_API_TOKEN  (from Cloudflare Profile -> API Tokens -> Edit Workers)
+   - CLOUDFLARE_ACCOUNT_ID = fed00a865c730768b0b6695e2eb1d9bf
+
+2. Create ".github/workflows/deploy.yml" in your repo:
+
+name: Deploy Personal AI Worker
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+================================================================================

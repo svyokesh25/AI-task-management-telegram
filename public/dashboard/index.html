@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal AI Assistant — Command Center</title>
+  <link rel="stylesheet" href="/dashboard/styles.css" />
+</head>
+<body>
+  <div id="login-screen" class="login-wrapper hidden">
+    <div class="login-card">
+      <div class="brand-badge">🤖 Personal AI Command Center</div>
+      <h1>Sign in to Dashboard</h1>
+      <p class="muted">
+        Send <code>/dashboard</code> to your Telegram bot to receive a one-time login link or token.
+      </p>
+      <form id="login-form">
+        <label for="login-token-input">One-Time Login Token</label>
+        <input id="login-token-input" type="text" placeholder="Paste token from Telegram..." required />
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top:0.85rem">Sign In</button>
+      </form>
+      <p id="login-error" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-wrap">
+          <span class="brand-logo">🤖</span>
+          <div>
+            <div class="brand">Personal AI</div>
+            <div class="brand-sub">Assistant Hub</div>
+          </div>
+        </div>
+        <button id="close-sidebar" class="icon-btn mobile-only" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="nav-list" id="nav-list">
+        <button class="nav-item active" data-view="overview">
+          <span>📊 Overview</span>
+        </button>
+        <button class="nav-item" data-view="pending">
+          <span>⏳ Pending Tasks</span>
+          <span class="nav-count hidden" id="badge-pending">0</span>
+        </button>
+        <button class="nav-item" data-view="ongoing">
+          <span>🚀 Ongoing Tasks</span>
+          <span class="nav-count nav-count-blue hidden" id="badge-ongoing">0</span>
+        </button>
+        <button class="nav-item" data-view="today">
+          <span>☀️ Today's Schedule</span>
+        </button>
+        <button class="nav-item" data-view="completed">
+          <span>✅ Completed Tasks</span>
+        </button>
+        <button class="nav-item" data-view="rejected">
+          <span>🚫 Rejected Tasks</span>
+        </button>
+        <button class="nav-item" data-view="tasks">
+          <span>📋 All Tasks</span>
+        </button>
+        <div class="nav-divider"></div>
+        <button class="nav-item" data-view="recurring">
+          <span>🔁 Recurring Tasks</span>
+        </button>
+        <button class="nav-item" data-view="goals">
+          <span>🎯 Goals</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <span>📈 Analytics</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span>⚙️ Settings &amp; Memory</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="chat-pill" id="chat-pill">IST (Asia/Kolkata)</div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm btn-full">Sign out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button id="open-sidebar" class="icon-btn mobile-only" aria-label="Open menu">☰</button>
+        <div class="topbar-title-wrap">
+          <h2 id="page-title">Overview</h2>
+          <span class="live-clock" id="live-clock">--:-- IST</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="notify-btn" class="btn btn-ghost btn-sm">🔔 Alerts On</button>
+          <button id="refresh-btn" class="btn btn-ghost btn-sm">↻ Refresh</button>
+          <button id="quick-add-btn" class="btn btn-primary btn-sm">+ Schedule Task</button>
+        </div>
+      </header>
+
+      <main class="content" id="main-content"></main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Schedule New Task</h3>
+          <p class="muted" style="margin:0.15rem 0 0;font-size:0.82rem">
+            Pick a date and time in IST (India Standard Time) or use a quick preset.
+          </p>
+        </div>
+        <button id="modal-close" class="icon-btn">✕</button>
+      </div>
+
+      <form id="task-modal-form">
+        <input type="hidden" id="task-id-input" />
+
+        <label for="task-title-input">Task Name</label>
+        <input id="task-title-input" type="text" placeholder="e.g. Work on Client Portal" required maxlength="300" />
+
+        <div class="schedule-section">
+          <div class="schedule-header">
+            <label style="margin:0">Schedule Date &amp; Time (IST)</label>
+            <div style="display:flex;gap:0.85rem;align-items:center;flex-wrap:wrap">
+              <label class="toggle-inline">
+                <input type="checkbox" id="task-has-schedule" checked />
+                <span>Set Reminder</span>
+              </label>
+              <label class="toggle-inline">
+                <input type="checkbox" id="task-win-alert" checked />
+                <span>Windows Popup</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="schedule-controls">
+            <div class="preset-pills" id="quick-presets">
+              <button type="button" class="pill-btn" data-preset="2m">In 2 min</button>
+              <button type="button" class="pill-btn" data-preset="15m">In 15 min</button>
+              <button type="button" class="pill-btn" data-preset="1h">In 1 hour</button>
+              <button type="button" class="pill-btn" data-preset="today17">Today 5:00 PM</button>
+              <button type="button" class="pill-btn" data-preset="tomorrow9">Tomorrow 9:00 AM</button>
+            </div>
+
+            <div class="dt-grid">
+              <div>
+                <label class="sub-label">Day</label>
+                <select id="dt-day"></select>
+              </div>
+              <div>
+                <label class="sub-label">Month</label>
+                <select id="dt-month"></select>
+              </div>
+              <div>
+                <label class="sub-label">Year</label>
+                <select id="dt-year"></select>
+              </div>
+              <div>
+                <label class="sub-label">Hour</label>
+                <select id="dt-hour"></select>
+              </div>
+              <div>
+                <label class="sub-label">Minute</label>
+                <select id="dt-minute"></select>
+              </div>
+              <div>
+                <label class="sub-label">AM / PM</label>
+                <select id="dt-ampm">
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="schedule-preview" id="schedule-preview">
+              📅 Select date &amp; time above
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label for="task-duration-input">Duration (minutes)</label>
+            <select id="task-duration-input">
+              <option value="15">15 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">1 hour (60 min)</option>
+              <option value="90">1.5 hours (90 min)</option>
+              <option value="120">2 hours (120 min)</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-category-input">Category</label>
+            <select id="task-category-input">
+              <option value="">General</option>
+              <option value="work">Work / Client</option>
+              <option value="study">Study / Learning</option>
+              <option value="health">Health / Fitness</option>
+              <option value="personal">Personal</option>
+              <option value="finance">Finance</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="task-notes-input">Notes (optional)</label>
+        <textarea id="task-notes-input" rows="1" placeholder="Any details or links..." maxlength="1000"></textarea>
+
+        <div id="conflict-warning" class="conflict-box hidden"></div>
+        <div id="modal-error" class="error-text hidden"></div>
+
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="modal-submit" class="btn btn-primary">Save &amp; Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Interactive Due Task Alert Popup -->
+  <div id="alert-modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card alert-card">
+      <div class="alert-icon-ring">⏰</div>
+      <div class="alert-kicker">SCHEDULED TASK ALERT</div>
+      <h3 id="alert-task-title" class="alert-title">Task Title</h3>
+      <p id="alert-task-meta" class="alert-meta">Scheduled for 5:00 PM IST</p>
+
+      <div class="alert-primary-actions">
+        <button type="button" id="alert-accept-btn" class="btn btn-success">
+          ✅ Accept &amp; Start (Ongoing)
+        </button>
+        <button type="button" id="alert-reject-btn" class="btn btn-danger">
+          ❌ Reject
+        </button>
+      </div>
+
+      <div class="alert-snooze-box">
+        <label for="alert-snooze-select" style="margin:0 0 0.4rem">Or remind me again after:</label>
+        <div class="snooze-row">
+          <select id="alert-snooze-select">
+            <option value="15">After 15 minutes</option>
+            <option value="30">After 30 minutes</option>
+            <option value="60">After 1 hour</option>
+            <option value="120">After 2 hours</option>
+            <option value="1440">Tomorrow (24 hours)</option>
+          </select>
+          <button type="button" id="alert-snooze-btn" class="btn btn-primary">
+            ⏰ Reschedule
+          </button>
+        </div>
+      </div>
+
+      <button type="button" id="alert-dismiss-btn" class="btn btn-ghost btn-sm" style="margin-top:0.85rem;width:100%">
+        Dismiss Popup (Keep in Pending)
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/dashboard/app.js"></script>
+</body>
+</html>
