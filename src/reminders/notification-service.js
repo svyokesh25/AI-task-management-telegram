@@ -108,7 +108,8 @@ export async function processDueNotifications(env, now = new Date()) {
           claimed.id,
           claimed.attempts,
           delivery.error,
-          delivery.permanent
+          delivery.permanent,
+          now
         );
         failedCount += 1;
         logWarn("notification.delivery_failed", {
@@ -124,7 +125,8 @@ export async function processDueNotifications(env, now = new Date()) {
         claimed.id,
         claimed.attempts,
         error?.message || "Unexpected notification error",
-        false
+        false,
+        now
       );
       failedCount += 1;
       logError("notification.processing_error", error, {

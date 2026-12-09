@@ -99,8 +99,8 @@ export async function markNotificationSent(db, id) {
   );
 }
 
-export async function markNotificationFailed(db, id, attempts, errorMessage, permanent = false) {
-  const nowMs = Date.now();
+export async function markNotificationFailed(db, id, attempts, errorMessage, permanent = false, now = new Date()) {
+  const nowMs = now.getTime();
   const nowIso = new Date(nowMs).toISOString();
   const deadLetter = permanent || attempts >= MAX_NOTIFICATION_ATTEMPTS;
 

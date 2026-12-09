@@ -418,7 +418,8 @@ function showLogin(errorMsg = "") {
 
 function showApp(chatId) {
   state.chatId = chatId;
-  $("chat-pill").textContent = `Chat ${chatId} • IST`;
+  const masked = String(chatId || "").length > 4 ? `••••${String(chatId).slice(-4)}` : "Connected";
+  $("chat-pill").textContent = `Session ${masked} • IST`;
   $("login-screen").classList.add("hidden");
   $("app-shell").classList.remove("hidden");
   startTimers();
